@@ -1,14 +1,22 @@
+from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from api.job_store import ScanJobStore
 from starter.core import validate_target_url
 
 app = FastAPI(title="VulnScan Lite API", version="1.0.0")
 store = ScanJobStore()
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
 class ScanRequest(BaseModel):
     url: str
+
+
+@app.get("/", include_in_schema=False)
+def serve_dashboard() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")

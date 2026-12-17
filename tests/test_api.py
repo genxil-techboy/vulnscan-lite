@@ -8,6 +8,11 @@ class ApiTests(unittest.TestCase):
     def setUp(self) -> None:
         self.client = TestClient(app)
 
+    def test_dashboard_served(self) -> None:
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("VulnScan Lite", res.text)
+
     def test_health(self) -> None:
         res = self.client.get("/health")
         self.assertEqual(res.status_code, 200)

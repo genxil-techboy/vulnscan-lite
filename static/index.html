@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VulnScan Lite</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --sage: #aec6be;
+      --sage-soft: #e6efec;
+      --green: #2f6f55;
+      --green-dark: #245742;
+      --bronze: #9c7a48;
+      --text: #2c2a26;
+      --muted: #6e6a61;
+      --border: #ddd8ce;
+      --fail: #b8423a;
+      --unknown: #a87628;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .hero {
+      max-width: 780px;
+      margin: 3.5rem auto 2rem;
+      padding: 0 1.25rem;
+      text-align: center;
+    }
+
+    .brand {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--green);
+    }
+
+    .brand span {
+      color: var(--bronze);
+    }
+
+    .subtitle {
+      margin: 0.4rem 0 2rem;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .search-shell {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 2px solid var(--sage);
+      border-radius: 14px;
+      padding: 0.4rem 0.4rem 0.4rem 1rem;
+      box-shadow: 0 8px 24px rgba(47, 111, 85, 0.08);
+    }
+
+    .search-shell:focus-within {
+      border-color: var(--green);
+    }
+
+    .globe-icon {
+      width: 22px;
+      height: 22px;
+      color: var(--bronze);
+      flex-shrink: 0;
+      margin-right: 0.65rem;
+    }
+
+    .search-shell input[type="text"] {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 1.05rem;
+      color: var(--text);
+      padding: 0.65rem 0.4rem;
+    }
+
+    .search-shell input::placeholder {
+      color: #9e988c;
+    }
+
+    .scan-btn {
+      background: var(--green);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.8rem 1.5rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .scan-btn:hover { background: var(--green-dark); }
+    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .quick-actions {
+      margin: 1.5rem auto 0;
+      max-width: 420px;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1.15rem;
+    }
+
+    .quick-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bronze);
+      margin-bottom: 0.5rem;
+    }
+
+    .quick-link {
+      display: block;
+      padding: 0.4rem 0.55rem;
+      margin: 0.15rem 0;
+      border-radius: 8px;
+      color: var(--green);
+      text-decoration: none;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+
+    .quick-link:hover {
+      background: var(--sage-soft);
+      text-decoration: underline;
+    }
+
+    .error-box {
+      max-width: 780px;
+      margin: 1rem auto 0;
+      background: #fbeeed;
+      border: 1px solid #e4b4b0;
+      color: var(--fail);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      display: none;
+      text-align: left;
+    }
+
+    .results-wrap {
+      max-width: 980px;
+      margin: 2rem auto 3rem;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .results-wrap { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--green);
+      margin-top: 0.2rem;
+    }
+
+    .finding {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.75rem;
+      background: #fcfbf9;
+    }
+
+    .finding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-pass { background: var(--sage-soft); color: var(--green); }
+    .badge-fail { background: #fbeeed; color: var(--fail); }
+    .badge-unknown { background: #f8f0e1; color: var(--unknown); }
+
+    .evidence { font-size: 0.9rem; margin: 0.45rem 0; }
+    .remediation { font-size: 0.84rem; color: var(--muted); }
+
+    .history-item {
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      background: var(--bg);
+    }
+
+    .history-item:hover { border-color: var(--green); }
+    .history-url { font-size: 0.84rem; font-weight: 600; word-break: break-all; color: var(--green); }
+    .history-meta { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <h1 class="brand">VulnScan <span>Lite</span></h1>
+    <p class="subtitle">Passive, non-destructive web security scanner</p>
+
+    <form id="scanForm" class="search-shell">
+      <svg class="globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+      </svg>
+      <input type="text" id="urlInput" placeholder="Paste website URL (e.g. https://example.com)" required />
+      <button type="submit" id="scanBtn" class="scan-btn">Scan URL</button>
+    </form>
+
+    <div class="quick-actions">
+      <div class="quick-title">Quick Actions</div>
+      <a class="quick-link" onclick="setUrl('https://example.com')">https://example.com</a>
+      <a class="quick-link" onclick="setUrl('https://www.python.org')">https://www.python.org</a>
+      <a class="quick-link" onclick="setUrl('http://127.0.0.1:8000')">Test SSRF Block — http://127.0.0.1:8000</a>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+  </section>
+
+  <div class="results-wrap">
+    <main>
+      <div class="card" id="reportCard" style="display:none;">
+        <div class="summary-grid">
+          <div class="metric">
+            <div class="metric-label">Security Score</div>
+            <div class="metric-val" id="scoreVal">-</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Checks Evaluated</div>
+            <div class="metric-val" id="coverageVal">-</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Job State</div>
+            <div class="metric-val" id="stateVal">-</div>
+          </div>
+        </div>
+        <div id="targetLabel" style="font-size:0.84rem; color:var(--muted); margin-bottom:1rem;"></div>
+        <div id="findingsList"></div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="card">
+        <h3 style="margin-top:0; font-size:0.95rem; color:var(--bronze); text-transform:uppercase; letter-spacing:0.05em;">Recent Scans</h3>
+        <div id="historyList" style="font-size:0.85rem; color:var(--muted);">No scans yet.</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const form = document.getElementById("scanForm");
+    const urlInput = document.getElementById("urlInput");
+    const scanBtn = document.getElementById("scanBtn");
+    const errorBox = document.getElementById("errorBox");
+    const reportCard = document.getElementById("reportCard");
+
+    function setUrl(val) {
+      urlInput.value = val;
+      urlInput.focus();
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+    }
+
+    function renderReport(data) {
+      reportCard.style.display = "block";
+      document.getElementById("scoreVal").textContent = `${data.score ?? 0} / 100`;
+      const cov = data.coverage || { evaluated: 0, total: 0 };
+      document.getElementById("coverageVal").textContent = `${cov.evaluated} / ${cov.total}`;
+      document.getElementById("stateVal").textContent = data.job_state;
+      document.getElementById("targetLabel").textContent = `Target: ${data.url} (${data.id})`;
+
+      const list = document.getElementById("findingsList");
+      list.innerHTML = "";
+
+      if (data.error) {
+        showError(data.error);
+      }
+
+      (data.findings || []).forEach(f => {
+        const div = document.createElement("div");
+        div.className = "finding";
+        const badgeClass = `badge-${f.status}`;
+        div.innerHTML = `
+          <div class="finding-top">
+            <strong>${f.check_id}</strong>
+            <span class="badge ${badgeClass}">${f.status}</span>
+          </div>
+          <div class="evidence">${f.evidence}</div>
+          <div class="remediation">Fix: ${f.remediation}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch("/scans");
+        const data = await res.json();
+        const container = document.getElementById("historyList");
+        if (!data.scans || data.scans.length === 0) {
+          container.textContent = "No scans yet.";
+          return;
+        }
+        container.innerHTML = "";
+        data.scans.forEach(item => {
+          const el = document.createElement("div");
+          el.className = "history-item";
+          el.innerHTML = `
+            <div class="history-url">${item.url}</div>
+            <div class="history-meta">${item.job_state} • Score: ${item.score ?? "-"}</div>
+          `;
+          el.onclick = () => fetchScan(item.id);
+          container.appendChild(el);
+        });
+      } catch (_) {}
+    }
+
+    async function fetchScan(scanId) {
+      const res = await fetch(`/scans/${scanId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.job_state === "queued" || data.job_state === "running") {
+        document.getElementById("stateVal").textContent = data.job_state;
+        setTimeout(() => fetchScan(scanId), 800);
+      } else {
+        renderReport(data);
+        loadHistory();
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Scan URL";
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      scanBtn.disabled = true;
+      scanBtn.textContent = "Scanning...";
+
+      try {
+        const res = await fetch("/scans", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.detail || "Scan rejected.");
+          scanBtn.disabled = false;
+          scanBtn.textContent = "Scan URL";
+          return;
+        }
+        reportCard.style.display = "block";
+        document.getElementById("stateVal").textContent = data.job_state;
+        fetchScan(data.scan_id);
+      } catch (err) {
+        showError("Network error contacting API.");
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Scan URL";
+      }
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>
