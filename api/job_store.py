@@ -18,6 +18,8 @@ class ScanJobStore:
             "job_state": "queued",
             "created_at": now,
             "updated_at": now,
+            "observed_at": None,
+            "processed_at": None,
             "report": None
         }
         with self._lock:
@@ -29,8 +31,10 @@ class ScanJobStore:
             job = self._jobs.get(scan_id)
             if not job:
                 return
+            now = datetime.now(timezone.utc).isoformat()
             job["job_state"] = "running"
-            job["updated_at"] = datetime.now(timezone.utc).isoformat()
+            job["updated_at"] = now
+            job["observed_at"] = now
             target_url = job["url"]
 
         report = scan_live_url(target_url, scan_id=scan_id)
@@ -39,8 +43,10 @@ class ScanJobStore:
             job = self._jobs.get(scan_id)
             if not job:
                 return
+            now = datetime.now(timezone.utc).isoformat()
             job["job_state"] = report.get("job_state", "completed")
-            job["updated_at"] = datetime.now(timezone.utc).isoformat()
+            job["updated_at"] = now
+            job["processed_at"] = now
             job["report"] = report
 
     def get_job(self, scan_id: str) -> dict | None:
