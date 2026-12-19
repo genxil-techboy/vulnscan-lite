@@ -529,7 +529,7 @@
     }
 
     async function fetchScan(scanId) {
-      const res = await fetch(`/api/scan/${scanId}/status`);
+      const res = await fetch(`/scans/${scanId}`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.job_state === "queued" || data.job_state === "running") {
