@@ -64,19 +64,27 @@ def scan_live_url(target_url: str, scan_id: str = "live_scan", timeout: float = 
         report = process_record(observation)
         report["redirects"] = redirect_chain
 
-        # Check HTML body for CMS generator tag
+        # Check HTML body for CMS generator tag and X-Powered-By header (unverified hints)
+        hints = []
+        powered_by = response.headers.get("x-powered-by")
+        if powered_by:
+            hints.append(f"X-Powered-By: {powered_by}")
+
         content_type = response.headers.get("content-type", "")
         if "text/html" in content_type.lower():
             cms = extract_cms_hint(response.text)
             if cms:
-                report["findings"].append({
-                    "check_id": "cms_generator_hint",
-                    "status": "fail",
-                    "evidence": f"Unverified CMS generator meta tag exposed: {cms}",
-                    "remediation": "Remove the <meta name='generator'> tag to avoid leaking CMS version details."
-                })
-                report["coverage"]["evaluated"] += 1
-                report["coverage"]["total"] += 1
+                hints.append(f"meta[generator]: {cms}")
+
+        if hints:
+            report["findings"].append({
+                "check_id": "cms_generator_hint",
+                "status": "unknown",
+                "evidence": "Unverified software hint(s) detected: " + "; ".join(hints),
+                "remediation": "Review and suppress version disclosures (remove X-Powered-By and <meta name='generator'> tags)."
+            })
+            report["coverage"]["evaluated"] += 1
+            report["coverage"]["total"] += 1
 
         return report
 
