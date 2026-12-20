@@ -1,24 +1,21 @@
 # VulnScan Lite
 
-VulnScan Lite is a passive, non-destructive web security scanner (DAST) built with FastAPI, Python, and HTML/JS. It evaluates HTTP security headers, TLS/SSL configuration, and software/CMS banner hints while protecting against SSRF and unsafe redirects.
+Passive, non-destructive web security scanner built with an asynchronous distributed backend (**FastAPI**, **Celery**, **Redis/Memurai**) and a **React (Vite)** dashboard.
 
 > **Disclaimer:** Only scan websites you own or have explicit permission to test. This tool performs passive analysis only.
 
-## Project Structure
-- `api/` — FastAPI server (`app.py`) with rate limiting (10 scans/min per IP) and in-memory async job queue (`job_store.py`)
-- `scanner/` — Live HTTP/HTML scanner (`live_scanner.py`) and TLS inspector (`tls_inspector.py`)
-- `starter/` — Offline fixture loader and deterministic scoring/validation core (`core.py`)
-- `static/index.html` — Dashboard with gauge chart, letter grade, remediation snippets, 2s polling, and Print/PDF export
-- `fixtures/` — Bundled offline evaluation fixtures (`http_observations.json`, `url_cases.json`)
-- `tests/` — Unit tests covering fixtures, acceptance criteria, live scanner guards, and API endpoints
+## Architecture
+- **Frontend:** React + Vite (`frontend/`) — warm cream/sage/green UI with SVG score gauge, grade calculation, remediation snippets, print/PDF export, and scan history sidebar. Proxies `/scans` requests to FastAPI on port `8000`.
+- **API:** FastAPI (`api/app.py`) — validates target URLs (including SSRF protection), dispatches scan jobs to Celery, and serves job status/results via polling.
+- **Task Queue & Broker:** Celery (`api/celery_app.py`) + Redis (or **Memurai** on Windows) — executes vulnerability scans asynchronously and stores task state/results.
 
-## Scanning Logic & Scoring
-- **Security Headers (case-insensitive):** Checks `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, and `X-Content-Type-Options`.
-- **TLS/SSL Inspection:** Uses Python's `ssl` module to verify certificate validity, expiration, and cipher strength. Plain HTTP never receives a TLS `pass`.
-- **CMS / Software Banners:** Checks `<meta name="generator">` and `X-Powered-By`. Banners are reported as `unknown` (unverified hints), not proof of a vulnerable version.
-- **Scoring:** Documented 0–100 score (`score_version: "1.0"`) with `coverage` reported separately. `unknown` is never counted as `pass`.
+## Prerequisites
+- Python 3.10+
+- Node.js (LTS) & npm
+- Redis (or **Memurai Developer** on Windows)
 
-## Quick Start (Local)
-```powershell
-pip install -r requirements.txt
-uvicorn api.app:app --reload
+## Installation
+
+1. **Backend dependencies** (from the project root):
+   ```powershell
+   py -m pip install -r requirements.txt
