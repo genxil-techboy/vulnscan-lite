@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 const NGINX_SNIPPETS = {
   hdr_csp: `add_header Content-Security-Policy "default-src 'self';" always;`,
   hdr_hsts: `add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;`,
@@ -30,7 +32,7 @@ export default function App() {
 
   async function loadHistory() {
     try {
-      const res = await fetch("/scans");
+      const res = await fetch(`${API_BASE}/scans`);
       const data = await res.json();
       setHistory(data.scans || []);
     } catch {
@@ -45,7 +47,7 @@ export default function App() {
 
   async function fetchScan(scanId) {
     try {
-      const res = await fetch(`/scans/${scanId}`);
+      const res = await fetch(`${API_BASE}/scans/${scanId}`);
       if (!res.ok) return;
       const data = await res.json();
 
@@ -75,7 +77,7 @@ export default function App() {
     clearTimeout(pollRef.current);
 
     try {
-      const res = await fetch("/scans", {
+      const res = await fetch(`${API_BASE}/scans`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim() }),

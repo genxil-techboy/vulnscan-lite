@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+import os
 from pathlib import Path
 from time import time
 import uuid
@@ -15,10 +16,19 @@ from starter.core import validate_target_url
 app = FastAPI(title="VulnScan Lite API", version="1.0.0")
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
-# Allow requests from the React dev server
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+extra_origin = os.getenv("FRONTEND_URL")
+if extra_origin:
+    allowed_origins.append(extra_origin.rstrip("/"))
+
+# Allow requests from the React dev server and deployed Vercel frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
